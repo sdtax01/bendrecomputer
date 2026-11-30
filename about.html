@@ -63,5 +63,23 @@
   document.getElementById('about-empty').hidden = items.length > 0;
 })();
 </script>
+
+<!-- GA4 lead interaction tracking -->
+<script>
+(function () {
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('a[href]');
+    if (!link || typeof window.gtag !== 'function') return;
+    const href = (link.getAttribute('href') || '').trim();
+    if (/^tel:/i.test(href)) {
+      window.gtag('event', 'phone_call_click');
+    } else if (/whatsapp\.com|wa\.me/i.test(href)) {
+      window.gtag('event', 'whatsapp_click');
+    }
+  }, true);
+})();
+</script>
+<!-- End GA4 lead interaction tracking -->
+
 </body>
 </html>
