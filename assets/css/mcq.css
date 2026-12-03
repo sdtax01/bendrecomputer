@@ -1,0 +1,40 @@
+/* MCQ Examination module — used by student/student-mcq.js and admin/admin-mcq.js. Adds new classes only (prefix mq-); nothing existing is changed. */
+.mq-grid{display:grid;grid-template-columns:minmax(0,1fr) 16rem;gap:1.2rem;align-items:start}
+.mq-bar{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:1rem}
+.mq-timer{font-family:var(--font-h,inherit);font-size:1.5rem;color:var(--navy);font-weight:600;font-variant-numeric:tabular-nums}
+.mq-timer.low{color:var(--err,#b3261e)}
+.mq-q{font-size:1.08rem;font-weight:600;margin:.2rem 0 1rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.mq-opts{display:grid;gap:.6rem}
+.mq-opt{display:flex;gap:.75rem;align-items:flex-start;padding:.8rem 1rem;border:.1rem solid var(--line-2,#d9d9d9);border-radius:.7rem;background:#fff;cursor:pointer;min-width:0}
+.mq-opt:hover{border-color:var(--navy)}
+.mq-opt input{margin-top:.25rem;accent-color:var(--navy)}
+.mq-opt.sel{border-color:var(--navy);background:#eef2fb}
+.mq-opt b{min-width:1.2rem}
+.mq-opt span{overflow-wrap:anywhere;min-width:0}
+.mq-opt.right{border-color:#2e7d32;background:#e4f3e8}
+.mq-opt.wrong{border-color:var(--err,#b3261e);background:#fde8e8}
+.mq-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.4rem,1fr));gap:.4rem}
+.mq-nav button{padding:.45rem 0;border-radius:.5rem;border:.1rem solid var(--line-2,#d9d9d9);background:#fff;font-weight:700;cursor:pointer;color:var(--navy)}
+.mq-nav button.done{background:#e4f3e8;border-color:#2e7d32;color:#14532d}
+.mq-nav button.cur{outline:.15rem solid var(--navy);outline-offset:.1rem}
+.mq-legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.8rem;color:var(--muted,#666);margin-top:.8rem}
+.mq-legend i{display:inline-block;width:.8rem;height:.8rem;border-radius:.2rem;border:.1rem solid var(--line-2,#d9d9d9);margin-right:.3rem;vertical-align:-.1rem}
+.mq-legend i.done{background:#e4f3e8;border-color:#2e7d32}
+.mq-actions{display:flex;gap:.6rem;justify-content:space-between;flex-wrap:wrap;margin-top:1.2rem}
+.mq-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.8rem;margin:.8rem 0 1.2rem}
+.mq-sum div{background:#fcfbf7;border:1px solid var(--line,#e5e5e5);border-radius:.7rem;padding:.7rem .9rem}
+.mq-sum b{display:block;font-size:1.3rem;color:var(--navy)}
+.mq-sum span{font-size:.78rem;color:var(--muted,#666);font-weight:600}
+.mq-rq{border:1px solid var(--line,#e5e5e5);border-radius:.8rem;padding:1rem;margin-bottom:.9rem;background:#fff;min-width:0}
+.mq-rq .mq-opt{cursor:default}
+.mq-exp{margin-top:.6rem;font-size:.88rem;color:var(--muted,#555);background:#fcfbf7;border-left:.2rem solid var(--navy);padding:.5rem .8rem}
+.mq-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.mq-form{display:grid;gap:.9rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mq-form .full{grid-column:1/-1}
+.mq-q-item{display:flex;gap:.8rem;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:.8rem 1rem;border:1px solid var(--line,#e5e5e5);border-radius:.7rem;background:#fcfbf7;margin-bottom:.6rem}
+.mq-q-item>div:first-child{flex:1 1 18rem;min-width:0;overflow-wrap:anywhere}
+.mq-q-item small{display:block;color:var(--muted,#666)}
+.mq-mini{width:6rem}
+.mq-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.mq-wide{max-width:min(60rem,94vw);width:100%}
+@media(max-width:52rem){.mq-grid{grid-template-columns:minmax(0,1fr)}.mq-form{grid-template-columns:minmax(0,1fr)}}

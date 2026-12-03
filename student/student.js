@@ -113,7 +113,8 @@
   }
 
   /* ---------- shell ---------- */
-  const NAV = [['dashboard', 'Dashboard'], ['attendance', 'Attendance'], ['material', 'Study Material'], ['assignments', 'Assignments'], ['fees', 'My Fees'], ['settings', 'Settings']];
+  const EXT = window.BCTI_STUDENT_EXT || {};   /* optional add-on tabs (MCQ tests); portal works the same without it */
+  const NAV = [['dashboard', 'Dashboard'], ['attendance', 'Attendance'], ['material', 'Study Material'], ['assignments', 'Assignments']].concat(EXT.nav || [], [['fees', 'My Fees'], ['settings', 'Settings']]);
   const initials = () => ST.full_name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const avatar = () => (photoUrl ? `<img src="${esc(photoUrl)}" alt="Your photo">` : esc(initials()));
   function shell() {
@@ -140,7 +141,8 @@
     } });
   }
   const V = () => $('#view');
-  const VIEWS = { dashboard, attendance, material, assignments, fees, settings };
+  const VIEWS = Object.assign({ dashboard, attendance, material, assignments, fees, settings }, EXT.views || {});
+  if (EXT.init) { try { EXT.init({ sb, esc, $, V, toast, fail, fmtDT, go: (v) => go(v), student: () => ST, modal }); } catch (e) { console.error(e); } }
   function go(v) {
     if (!VIEWS[v]) v = 'dashboard';
     view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);

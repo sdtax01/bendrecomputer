@@ -136,3 +136,108 @@ Run order after uploading the files:
 5. **Students** created by the institute are asked to choose their own password at first login.
 6. supabase-js is now self-hosted (`assets/js/vendor/supabase.js`, v2.118.0).
 7. Every page carries a Content-Security-Policy meta tag. If you edit an inline `<script>` in a page, its hash in that page's CSP must be regenerated (or move the code to a .js file).
+
+## v9 – Monthly Attendance Register (Muster)
+* **Admin → Attendance** now opens the **Monthly muster**: pick course + month, see every date of the month for every active student, click a cell to cycle Present → Absent → Leave → Not marked, then **Save Attendance** once. The old day-by-day screen is kept under the **Daily entry** tab.
+* Data stays in the existing `attendance` table (unique per student + course + date). Saving only upserts the cells you changed; a cell set back to "Not marked" deletes just that day's record. Other months/dates are never touched. Future dates are locked; Sundays and holidays are shaded and never filled automatically.
+* Bulk buttons are scoped: "Apply to → One date" (default) or "Unmarked cells, whole month" (skips Sundays, holidays, future dates, and anything already marked).
+* Attendance % = Present ÷ (Present + Absent + Leave), the same formula as the student portal. Unmarked days are not counted.
+* Exports: Excel (.xls), Print / PDF (A4 landscape, repeated header, page numbers; choose "Save as PDF" in the print dialog). Copy List copies the register as tab-separated text.
+* **Optional SQL:** `schema-update-v9-muster.sql` adds two new tables (`attendance_remarks`, `attendance_holidays`) for the Remarks column and Set-holidays. Nothing existing is changed. Without it the muster works and those two features stay disabled.
+* Student portal is unchanged: students already see their attendance month-wise with Present/Absent/Leave and percentage (read-only).
+
+## v10 – About Institute page (admin-managed)
+* `about.html` has new sections: hero with 1991 vs 2026 visual, our story, interactive 35-year timeline, courses grid with the GCC-TBC flagship card, numbers banner (animated counters), leadership and instructors, recognitions strip and a bottom admission banner. The earlier Vision / Mission / Teaching / Environment texts (Admin → Website Content) still appear on the page.
+* **Admin → About Page** (administrators only) edits all of it: texts, timeline, courses, numbers, people with photos, recognitions, banner. Content is stored as one JSON entry (`about_page`) in the existing `website_settings` table — **no SQL needed**. Photos go to the existing `gallery` storage bucket (`about/` folder).
+* Suggested starting text comes from `assets/js/about-defaults.js` until you save your own. Sections with no content (staff, certified-student count, pass rate) are hidden on the public page rather than showing placeholders. Add them in the admin only with figures you can verify.
+* New files: `assets/css/about-page.css`, `assets/js/about-defaults.js`, `assets/js/about-page.js`, `admin/admin-about.js`. The CSP in `about.html` was regenerated for the new script layout.
+
+## v12 – Admin-only fee receipts with automatic PAID stamp
+1. Supabase → SQL Editor → run `schema-update-v10-receipts.sql` (after `schema-update-v8-security.sql`; safe to re-run).
+2. Upload the changed files: `admin/admin-receipts.js`, `admin/admin-students.js`, `admin/index.html`, `assets/fonts/*`, `assets/img/paid-stamp.png`.
+3. Admin → Students → open a student → Record payment → the receipt opens (View / Print / PDF). Receipt No. shows 001, 002… (running serial); GR No. = student registration number.
+4. PAID stamp appears only when the server-computed pending balance is 0 and the payment is not reversed. It cannot be set manually.
+5. Mistakes: use **Reverse** (reason required). The original is kept; a linked negative "REV-" entry is added and an audit row is written.
+6. Receipts, reversal and the audit log are admin-only (database functions + RLS). Staff keep the old basic receipt; students see My Fees read-only.
+7. Optional: to restart numbering at 001 after test payments, remove the test payments and run `alter sequence public.receipt_seq restart with 1;`
+
+## v13 – Multi-branch upgrade (Wadgaonsheri + Manjari Khurd)
+
+### What it adds
+- `branches` table (WGN = Wadgaonsheri, MKH = Manjari Khurd), branch selector in the admin menu, **Branch Dashboard**, **Reports & Export** (CSV), **Branches & Staff** (owner only: branches, staff access, legacy mapping, unassigned enquiries, audit log).
+- `branch_id` on students, enrolments, payments, attendance, batches and enquiries. Branch rules are enforced **in the database** (RLS + guard triggers), not only in the browser.
+- Branch-wise receipt numbers, e.g. `WGN/2026-27/00001` (printed as No. 001). Old numbers such as `RCPT-26-00001` are untouched and stay valid. Numbering restarts every financial year (April) per branch.
+- Receipts print the receipt's own branch address. Manjari Khurd keeps the original wording; other branches print the address saved in Branches & Staff (add the phone number there).
+- Website: both branch addresses on the Contact page and footer, optional "Preferred Branch" on the enquiry and admission forms (only a hint; staff assign the real branch).
+
+### Install order (Supabase → SQL Editor)
+1. Take a backup first (Supabase → Database → Backups, or export the tables). The free plan has no automatic backups.
+2. Make sure these have already been run: schema, schema-students, v5, v7, v8-security, v9-muster, v10-receipts.
+3. Run `schema-update-v11-branches.sql` (safe to run again).
+4. Upload the changed files to GitHub (admin/admin-branches.js, admin/admin-students.js, admin/admin-receipts.js, admin/index.html, contact.html, admissions.html, assets/js/branches-public.js).
+5. Sign in as the owner → **Branches & Staff**.
+
+### Legacy records (important)
+Everything created before v11 is **Unmapped**. Nothing is guessed. Until you map them, only all-branch users (the owner and existing staff) can see them, and **new fees cannot be posted against an unmapped enrolment**.
+1. Branches & Staff → *Legacy records* → choose the branch → leave the student list empty to map all, or pick students → Map. Students, their enrolments, payments and attendance move together. Receipt numbers do not change.
+2. Website enquiries with no branch appear under *Unassigned enquiries*; assign them there. Enquiries a visitor sent with a preferred branch can also be claimed by that branch's staff.
+
+### Staff access
+Existing staff and admins keep **all-branch** access (nothing changes for them). To restrict someone: Branches & Staff → Edit access.
+| Role | Can do |
+|---|---|
+| Owner (admin, all branches) | everything, all branches, staff access, mapping, audit log |
+| Branch admin | everything in own branch incl. receipts, reversals, reports, audit log of own branch |
+| Accountant | fees, receipts, reversals, financial reports |
+| Reception | admissions, students, attendance, take payments, print receipts; no reversals, no financial reports |
+| Teacher | students and attendance of own branch; no fee data |
+Creating a login is unchanged: add the user in Supabase Authentication and a row in `admin_users`, then set access here.
+
+### Using it
+- Pick a branch in the menu. **All branches** is view-only: admissions and payments need one branch selected.
+- A student registered in one branch can be enrolled in another: Branch Dashboard → *Find a student across branches* → Enrol. The student keeps one profile and registration number; each enrolment and payment belongs to the branch that took it.
+- Payments cannot be deleted (except by the owner, which is logged). Use **Reverse**; an identical payment saved within 60 seconds is blocked as a duplicate.
+
+### Rollback
+See the notes at the end of `schema-update-v11-branches.sql`. The new columns and tables are harmless if left in place.
+
+### Known limits
+- Overview cards on the first admin screen are still institute-wide.
+- Overdue amounts are not shown because the system stores no fee due dates.
+- Test status: the SQL was tested on a scratch PostgreSQL copy and the screens in a headless browser with a mock database. Run the checklist below on your real project before relying on it.
+
+### Live checklist (please run once on your Supabase)
+1. Create two test staff: one Reception in MKH, one Branch admin in WGN. 2. As each, confirm you only see your branch's students, payments, enquiries and attendance. 3. Take a payment in each branch and check the receipt number prefix (MKH/…, WGN/…). 4. Try posting in *All branches* (must be refused). 5. Reverse a payment as Branch admin; as Reception the Reverse button must be missing. 6. Student portal: sign in and confirm My Fees and attendance still work.
+
+## v14 – Security hardening (no change to existing screens)
+What changed
+1. **Two-step reminder** (`admin/admin-security.js`): administrators, branch admins and accountants without two-step verification see a dismissible note with a "Set up now" button (opens Admin Profile). It never blocks sign-in.
+2. **CORS lock for the two edge functions** (`supabase/functions/form-gate` and `student-auth`): optional. Redeploy both functions, then in Supabase → Edge Functions → Secrets add `ALLOWED_ORIGINS` = `https://sdtax01.github.io` (add your own domain too, comma-separated, if you have one). If the secret is not added, behaviour is exactly as before.
+3. **Gallery bucket limits** (`schema-update-v12-hardening.sql`): run once in the SQL Editor. Gallery uploads are then limited to JPG/PNG/WebP up to 8 MB by the database itself. Safe to re-run; undo line is in the file.
+
+Please check in the Supabase dashboard (cannot be done from code)
+- Authentication → Rate limits: keep sign-in limits enabled (defaults are fine).
+- Authentication → Password: minimum length 8 or more; enable leaked-password protection if your plan offers it.
+- Authentication → MFA: TOTP enabled.
+- Database → Backups: the free plan has none, so export your data regularly (Table editor → Export, or `pg_dump`).
+- Every owner/admin: Admin → Profile → turn on two-step verification.
+
+Good to know
+- `_headers` is only used by Cloudflare Pages / Netlify. On GitHub Pages those headers (e.g. framing protection) are not applied; the page-level security policy inside each HTML file still works. Moving to Cloudflare Pages would add them.
+- The bundled Supabase library (`assets/js/vendor/supabase.js`) is 2.118.0 while 2.120.0 exists. It was deliberately **not** swapped, because a library replacement touches every page. If you want it updated, ask for it as a separate, fully re-tested change.
+
+## v15 – MCQ Examination & Result Management
+New, self-contained module. Existing screens and logic are unchanged; the student portal only gained a tiny optional hook (`window.BCTI_STUDENT_EXT`).
+
+**Install (in this order)**
+1. Supabase → SQL Editor → run `schema-update-v13-mcq.sql` (after v11). Safe to re-run. It creates 6 tables, indexes, constraints, RLS policies, functions and permissions; it touches no existing table.
+2. Upload the changed files: `schema-update-v13-mcq.sql`, `assets/css/mcq.css`, `admin/admin-mcq.js`, `admin/index.html`, `student/student-mcq.js`, `student/student.js`, `student/index.html`, README.
+3. Hard-refresh (Ctrl+F5) the admin and student pages.
+
+**Admin → “MCQ Tests”**: New test (title, description, subject, course, branch, duration, available from/until, passing marks and/or %, one or several attempts). Total marks are added up automatically. Add / edit / delete / reorder questions (A–D, one correct answer, marks, optional negative marks, optional explanation). Upload many questions from a CSV (use the “CSV template” button; in Excel choose *Save as → CSV*). Preview, Publish, Unpublish, Close.
+**Admin → “MCQ Results”**: pick a test → submissions with automatic marks; “View / mark” shows every answer and lets you override marks per question (totals, %, Pass/Fail recalculate on the server) and add remarks; Declare all / selected, Withdraw, Export CSV, Change log.
+**Student → “MCQ Test” and “Results”**: take published tests (timer, question palette, change answers until Submit, confirmation, auto-submit when time ends, locked after submit). Marks and correct answers appear only after the institute declares the result.
+
+**Security**: students have no direct access to the question tables; the answer key sits in a separate staff-only table and is sent to a student only after declaration. Timing is checked on the server, one open attempt per student per test, attempts limited by the test setting. Only administrators, branch admins and teachers of the test’s branch can manage tests (database enforced). No service-role key is used anywhere in the browser.
+
+**Behaviour notes**: editing a question’s key/marks after students attempted re-marks everyone (manual overrides are kept) and flags declared results “Revised”. A test with attempts cannot be deleted — close it instead. Unanswered = 0 marks; negative marks apply only to wrong answers.
